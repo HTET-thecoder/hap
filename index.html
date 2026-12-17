@@ -13,9 +13,11 @@
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#ffffff}
-  #topBar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#354a5f;z-index:1}
-  #app{position:fixed;left:0;right:0;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);width:100%;height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:0;background:#f5f6f7}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#f5f6f7}
+  #app{position:fixed;top:0;left:0;width:100%;height:100%;border:0;display:block;background:#f5f6f7}
+  .sa-probe{position:fixed;left:0;width:1px;visibility:hidden;pointer-events:none}
+  #saTop{top:0;height:env(safe-area-inset-top,0px)}
+  #saBottom{bottom:0;height:env(safe-area-inset-bottom,0px)}
 
   #hapSplash{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f5f6f7;font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;transition:opacity .45s ease,visibility .45s ease}
   #hapSplash.hap-hide{opacity:0;visibility:hidden;pointer-events:none}
@@ -46,6 +48,9 @@
 </style>
 </head>
 <body>
+  <div class="sa-probe" id="saTop"></div>
+  <div class="sa-probe" id="saBottom"></div>
+
   <div id="hapSplash" role="status" aria-label="Loading HAP Expenses Tracker">
     <div class="hap-logo">
       <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -64,16 +69,16 @@
     <div class="hap-msg" id="hapMsg"></div>
   </div>
 
-  <div id="topBar"></div>
   <iframe id="app" title="HAP Expenses Tracker"></iframe>
 
 <script>
 (function(){
   var GAS_URL = 'https://script.google.com/macros/s/AKfycbzLHV5_Jm6IUsFVoZV7cwFer5q0C_GFK69FlsRm1xZDsMzE_Vln886cFWtQnu0IiHH2-w/exec';
-  var MIN_SHOW_MS = 3600;    // let the logo animation finish
-  var MAX_WAIT_MS = 25000;   // safety: reveal the app even without a ready signal
+  var MIN_SHOW_MS = 3600;
+  var MAX_WAIT_MS = 25000;
   var start = Date.now();
   var done = false;
+  var appWin = null, appOrigin = '*';
   var splash = document.getElementById('hapSplash');
 
   splash.querySelectorAll('[data-hap-split]').forEach(function(el){
@@ -98,10 +103,31 @@
     }, wait);
   }
 
+  // Measure the notch (top) and home bar (bottom) space
+  function readInsets(){
+    return {
+      hap: 'insets',
+      top: Math.round(document.getElementById('saTop').getBoundingClientRect().height) || 0,
+      bottom: Math.round(document.getElementById('saBottom').getBoundingClientRect().height) || 0
+    };
+  }
+  function sendInsets(){
+    if (appWin) { try { appWin.postMessage(readInsets(), appOrigin); } catch (e) {} }
+  }
+
   window.addEventListener('message', function(e){
     if (!/\.googleusercontent\.com$/.test(e.origin)) return;
-    if (e.data && e.data.hap === 'ready') reveal();
+    var d = e.data || {};
+    if (d.hap === 'getInsets') {
+      appWin = e.source;
+      appOrigin = e.origin;
+      sendInsets();
+    } else if (d.hap === 'ready') {
+      reveal();
+    }
   });
+  window.addEventListener('resize', sendInsets);
+  window.addEventListener('orientationchange', function(){ setTimeout(sendInsets, 300); });
 
   var match = location.hash.match(/k=([^&]+)/);
   var key = match ? decodeURIComponent(match[1]) : '';
@@ -110,7 +136,6 @@
     return;
   }
 
-  // Start loading the Apps Script app immediately, behind the animation
   document.getElementById('app').src = GAS_URL + '?embed=1&k=' + encodeURIComponent(key);
   setTimeout(reveal, MAX_WAIT_MS);
 })();
