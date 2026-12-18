@@ -19,32 +19,38 @@
   #saTop{top:0;height:env(safe-area-inset-top,0px)}
   #saBottom{bottom:0;height:env(safe-area-inset-bottom,0px)}
 
+  /* ===== HAP Splash (M3 Spin Fill + Letter Hop) ===== */
   #hapSplash{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f5f6f7;font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;transition:opacity .45s ease,visibility .45s ease}
   #hapSplash.hap-hide{opacity:0;visibility:hidden;pointer-events:none}
   #hapSplash .hap-logo{width:min(44vw,190px)}
   #hapSplash svg{display:block;width:100%;height:auto;overflow:visible}
-  #hapSplash text{font-family:inherit;font-weight:800;font-size:50px}
+
+  /* 1) Tile border draws */
   #hapSplash .hap-tile{fill:none;stroke:#0070f2;stroke-width:2;stroke-dasharray:540;stroke-dashoffset:540;animation:hapDraw 1s ease-in-out forwards}
-  /* Fixed logo: separate letters + rounded corners (no A/P overlap) */
-  #hapSplash .hap-txt{font-size:48px;fill:#fff;fill-opacity:0;stroke:#0070f2;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:400;stroke-dashoffset:400;animation:hapDraw .9s ease-in-out .3s forwards,hapWhite .3s ease-out 1.85s forwards}
-  #hapSplash .hap-t1{animation-delay:.3s,1.85s}
-  #hapSplash .hap-t2{animation-delay:.45s,1.85s}
-  #hapSplash .hap-t3{animation-delay:.6s,1.85s}
-  #hapSplash .hap-dot{fill:#0070f2;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:hapDrop .35s ease-out 1.3s forwards,hapGrow .6s cubic-bezier(.7,0,.2,1) 1.65s forwards}
-  #hapSplash .hap-g{transform-box:fill-box;transform-origin:center;animation:hapPop .5s cubic-bezier(.34,1.56,.64,1) 2.05s}
-  #hapSplash .hap-ring{fill:none;stroke:#0070f2;stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center;animation:hapRing .8s ease-out 2.1s forwards}
-  #hapSplash .hap-ring2{animation-delay:2.35s}
+
+  /* 2) H, A, P pen lines draw one by one (no font = no overlap) */
+  #hapSplash .hap-L{fill:none;stroke:#0070f2;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:130;stroke-dashoffset:130;opacity:0;transform-box:fill-box;transform-origin:center;animation:hapLine .6s ease-in-out var(--d) both,hapWhite .3s ease-out 1.7s forwards,hapHop .45s cubic-bezier(.34,1.56,.64,1) var(--h) both}
+  #hapSplash .hap-l1{--d:.3s;--h:2s}
+  #hapSplash .hap-l2{--d:.5s;--h:2.12s}
+  #hapSplash .hap-l3{--d:.7s;--h:2.24s}
+
+  /* 3) Blue square spins open from the center */
+  #hapSplash .hap-spin{fill:#0070f2;transform-box:fill-box;transform-origin:center;transform:rotate(-90deg) scale(0);animation:hapSpin .65s cubic-bezier(.34,1.3,.64,1) 1.35s forwards}
+
+  /* 4) "Expenses Tracker" rises in */
   #hapSplash .hap-sub{margin-top:14px;font-size:17px;font-weight:500;letter-spacing:.5px;color:#1d2d3e;white-space:nowrap}
   #hapSplash .hap-sub .hap-c{display:inline-block;white-space:pre;opacity:0;transform:translateY(6px);animation:hapUp .3s ease-out forwards;animation-delay:calc(2.2s + var(--i) * 40ms)}
+
+  /* 5) "Loading your expenses" text wave (repeats until app is ready) */
   #hapSplash .hap-cap{margin-top:10px;font-size:13px;font-weight:500;white-space:nowrap;opacity:0;animation:hapFade .3s ease-out 3s forwards}
   #hapSplash .hap-cap .hap-c{display:inline-block;white-space:pre;color:#8396a8;animation:hapWave 1.4s ease-in-out infinite;animation-delay:calc(3s + var(--i) * 55ms)}
   #hapSplash .hap-msg{margin-top:16px;font-size:12px;color:#bb0000;text-align:center;padding:0 24px}
+
   @keyframes hapDraw{to{stroke-dashoffset:0}}
-  @keyframes hapWhite{to{stroke:#fff;fill-opacity:1}}
-  @keyframes hapDrop{0%{transform:scale(0)}60%{transform:scale(.11)}100%{transform:scale(.07)}}
-  @keyframes hapGrow{from{transform:scale(.07)}to{transform:scale(1)}}
-  @keyframes hapPop{50%{transform:scale(1.06)}}
-  @keyframes hapRing{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(1.45)}}
+  @keyframes hapLine{0%{stroke-dashoffset:130;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+  @keyframes hapWhite{to{stroke:#fff}}
+  @keyframes hapHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @keyframes hapSpin{to{transform:rotate(0) scale(1)}}
   @keyframes hapUp{to{opacity:1;transform:none}}
   @keyframes hapFade{to{opacity:1}}
   @keyframes hapWave{0%,40%,100%{transform:translateY(0);color:#8396a8}20%{transform:translateY(-4px);color:#0070f2}}
@@ -59,19 +65,16 @@
     <div class="hap-logo">
       <svg viewBox="0 0 200 200" aria-hidden="true">
         <defs><clipPath id="hapClip"><rect x="30" y="30" width="140" height="140" rx="28"/></clipPath></defs>
-        <g class="hap-g">
-          <g clip-path="url(#hapClip)"><circle class="hap-dot" cx="100" cy="100" r="100"/></g>
-          <rect class="hap-tile" x="30" y="30" width="140" height="140" rx="28"/>
-          <text class="hap-txt hap-t1" x="58" y="117" text-anchor="middle">H</text>
-          <text class="hap-txt hap-t2" x="100" y="117" text-anchor="middle">A</text>
-          <text class="hap-txt hap-t3" x="142" y="117" text-anchor="middle">P</text>
+        <g clip-path="url(#hapClip)">
+          <rect class="hap-spin" x="30" y="30" width="140" height="140" rx="28"/>
         </g>
-        <circle class="hap-ring" cx="100" cy="100" r="72"/>
-        <circle class="hap-ring hap-ring2" cx="100" cy="100" r="72"/>
+        <rect class="hap-tile" x="30" y="30" width="140" height="140" rx="28"/>
+        <path class="hap-L hap-l1" d="M48 75V125M74 75V125M48 100H74"/>
+        <path class="hap-L hap-l2" d="M85 125L100 75L115 125M90.5 108H109.5"/>
+        <path class="hap-L hap-l3" d="M126 125V75H140A12.5 12.5 0 0 1 140 100H126"/>
       </svg>
     </div>
     <div class="hap-sub" data-hap-split>Expenses Tracker</div>
-    <!-- CHANGE LOADING TEXT HERE -->
     <div class="hap-cap" data-hap-split>Loading your expenses</div>
     <div class="hap-msg" id="hapMsg"></div>
   </div>
