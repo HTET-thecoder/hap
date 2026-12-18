@@ -9,21 +9,19 @@
 <meta name="apple-mobile-web-app-title" content="HAP">
 <meta name="theme-color" content="#f5f5f5">
 <title>HAP — Expenses Tracker</title>
-<!-- HAP launcher V6.4 (GitHub Pages) · splash, safe area, Face ID / fingerprint, file saving -->
+<!-- HAP launcher V6.5 (GitHub Pages) · splash, full-screen fit, safe area, Face ID auto-start, PDF share -->
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#f5f5f5}
 @media (prefers-color-scheme:dark){html,body{background:#1f1f1f}}
-#app{position:fixed;top:0;left:0;width:100%;height:100%;border:0;display:block;background:transparent}
+#app{position:fixed;top:0;left:0;width:100%;height:100%;height:100lvh;border:0;display:block;background:transparent}
 .sa-probe{position:fixed;left:0;width:1px;visibility:hidden;pointer-events:none}
 #saTop{top:0;height:env(safe-area-inset-top,0px)}
 #saBottom{bottom:0;height:env(safe-area-inset-bottom,0px)}
-#hapSplash .hap-msg{margin-top:16px;font-size:12px;color:#c50f1f;text-align:center;padding:0 24px}
 #hapSplash{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f5f5f5;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;transition:opacity .45s ease,visibility .45s ease}
 #hapSplash.hap-hide{opacity:0;visibility:hidden;pointer-events:none}
-#hapSplash.hap-off{display:none}
 #hapSplash .hap-logo{width:min(44vw,190px)}
 #hapSplash svg{display:block;width:100%;height:auto;overflow:visible}
 #hapSplash .hap-tile{fill:none;stroke:#0f6cbd;stroke-width:2;stroke-dasharray:540;stroke-dashoffset:540;animation:hapDraw 1s ease-in-out forwards}
@@ -36,6 +34,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #hapSplash .hap-sub .hap-c{display:inline-block;white-space:pre;opacity:0;transform:translateY(6px);animation:hapUp .3s ease-out forwards;animation-delay:calc(2.2s + var(--i) * 40ms)}
 #hapSplash .hap-cap{margin-top:10px;font-size:13px;font-weight:500;white-space:nowrap;opacity:0;animation:hapFade .3s ease-out 3s forwards}
 #hapSplash .hap-cap .hap-c{display:inline-block;white-space:pre;color:#8a8886;animation:hapWave 1.4s ease-in-out infinite;animation-delay:calc(3s + var(--i) * 55ms)}
+#hapSplash .hap-msg{margin-top:16px;font-size:12px;color:#c50f1f;text-align:center;padding:0 24px}
 @media (prefers-color-scheme:dark){#hapSplash{background:#1f1f1f}#hapSplash .hap-sub{color:#ffffff}}
 @keyframes hapDraw{to{stroke-dashoffset:0}}
 @keyframes hapLine{0%{stroke-dashoffset:130;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
@@ -46,7 +45,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 @keyframes hapFade{to{opacity:1}}
 @keyframes hapWave{0%,40%,100%{transform:translateY(0);color:#8a8886}20%{transform:translateY(-4px);color:#0f6cbd}}
 @media (prefers-reduced-motion:reduce){#hapSplash *{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}}
-/* Bridge overlay (Face ID / file save). Runs here because Safari blocks these inside the app frame. */
 #bx{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.4);font:14px/1.4 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#242424}
 #bx.on{display:flex}
 #bx.lock{background:#f5f5f5}
@@ -65,6 +63,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #bx.dark{color:#fff;background:rgba(0,0,0,.6)}
 #bx.dark.lock{background:#1f1f1f}
 #bx.dark .card{background:#292929;border-color:#3d3d3d}
+#bx.dark.lock .card{background:transparent}
 #bx.dark p{color:#adadad}
 #bx.dark .ico{background:#0e2a47;color:#479ef5}
 #bx.dark button{background:#292929;border-color:#3d3d3d;color:#fff}
@@ -93,6 +92,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   var MIN_SHOW_MS = 3600, MAX_WAIT_MS = 25000;
   var start = Date.now(), done = false, appWin = null, appOrigin = '*';
   var splash = document.getElementById('hapSplash');
+  var frame = document.getElementById('app');
 
   splash.querySelectorAll('[data-hap-split]').forEach(function(el){
     var s = el.textContent; el.textContent = '';
@@ -106,6 +106,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     }, Math.max(0, MIN_SHOW_MS - (Date.now() - start)));
   }
 
+  /* ---------- Full-screen fit (iOS home screen apps report a shorter height) ---------- */
+  function fit(){
+    var h = window.innerHeight;
+    if (window.navigator.standalone) {
+      var portrait = window.matchMedia('(orientation: portrait)').matches;
+      var full = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+      if (full > h) h = full;
+    }
+    document.documentElement.style.height = h + 'px';
+    document.body.style.height = h + 'px';
+    frame.style.height = h + 'px';
+  }
+  fit();
+
   /* ---------- Safe area ---------- */
   function insets(){
     return { hap: 'insets',
@@ -113,19 +127,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       bottom: Math.round(document.getElementById('saBottom').getBoundingClientRect().height) || 0 };
   }
   function send(msg){ if (appWin) { try { appWin.postMessage(msg, appOrigin); } catch (e) {} } }
-  window.addEventListener('resize', function(){ send(insets()); });
-  window.addEventListener('orientationchange', function(){ setTimeout(function(){ send(insets()); }, 300); });
+  window.addEventListener('resize', function(){ fit(); send(insets()); });
+  window.addEventListener('orientationchange', function(){ setTimeout(function(){ fit(); send(insets()); }, 300); });
+  window.addEventListener('pageshow', fit);
 
-  /* ---------- Bridge overlay ---------- */
+  /* ---------- Bridge overlay (Face ID / file save) ---------- */
   var TX = {
     en: { faceTitle: 'Unlock HAP', faceText: 'Use Face ID or your fingerprint to open HAP.', faceBtn: 'Unlock with Face ID', usePin: 'Use PIN instead',
           enrollTitle: 'Turn on Face ID', enrollText: 'HAP will ask for Face ID or your fingerprint when it opens. Your PIN still works as a backup.', cont: 'Continue', cancel: 'Cancel',
           testTitle: 'Test Face ID', testText: 'Check that Face ID or your fingerprint works for HAP.', testBtn: 'Start test',
-          fileTitle: 'Your file is ready', fileBtn: 'Save or share', close: 'Close', fail: 'Not recognized. Try again.' },
+          fileTitle: 'Your file is ready', fileBtn: 'Save or share', close: 'Close' },
     ja: { faceTitle: 'HAPのロックを解除', faceText: 'Face IDまたは指紋でHAPを開きます。', faceBtn: 'Face IDで解除', usePin: 'PINを使う',
           enrollTitle: 'Face IDをオンにする', enrollText: 'HAPを開くときにFace IDまたは指紋を使います。PINも引き続き使えます。', cont: '続ける', cancel: 'キャンセル',
           testTitle: 'Face IDのテスト', testText: 'Face IDまたは指紋がHAPで使えるか確認します。', testBtn: 'テストを開始',
-          fileTitle: 'ファイルの準備ができました', fileBtn: '保存または共有', close: '閉じる', fail: '認識できませんでした。もう一度お試しください。' }
+          fileTitle: 'ファイルの準備ができました', fileBtn: '保存または共有', close: '閉じる' }
   };
   var ICON = {
     scan: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>',
@@ -144,7 +159,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     document.getElementById('bxP').textContent = o.text;
     bxA.textContent = o.a; bxB.textContent = o.b; bxE.textContent = '';
     bxA.disabled = false; bxA.onclick = o.onA; bxB.onclick = o.onB;
-    setTimeout(function(){ bxA.focus(); }, 50);
   }
 
   /* ---------- WebAuthn (device biometrics) ---------- */
@@ -175,7 +189,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       userVerification: 'required', timeout: 60000 } })
       .then(function(c){ if (!c) return false; return !!(new Uint8Array(c.response.authenticatorData)[32] & 4); });
   }
-  function code(e){ return 'fail'; }
 
   function handle(m){
     var t = L(m);
@@ -184,17 +197,29 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     if (m.op === 'enroll') {
       show(m, { icon: 'scan', title: t.enrollTitle, text: t.enrollText, a: t.cont, b: t.cancel,
         onA: function(){ bxA.disabled = true; enroll(m.name).then(function(){ hide(); reply(m, { ok: true }); })
-          .catch(function(e){ hide(); reply(m, { ok: false, code: code(e) }); }); },
+          .catch(function(){ hide(); reply(m, { ok: false, code: 'fail' }); }); },
         onB: function(){ hide(); reply(m, { ok: false, code: 'cancel' }); } });
       return;
     }
     if (m.op === 'auth') {
       if (!credId()) { reply(m, { ok: false, code: 'nocred' }); return; }
+      var run = function(auto){
+        bxA.disabled = true;
+        verify().then(function(ok){
+          if (cur !== m) return;
+          if (!ok && auto) { bxA.disabled = false; return; }
+          hide(); reply(m, { ok: ok, code: ok ? '' : 'fail' });
+        }).catch(function(){
+          if (cur !== m) return;
+          if (auto) { bxA.disabled = false; return; }   // canceled or blocked: let the user tap the button
+          hide(); reply(m, { ok: false, code: 'fail' });
+        });
+      };
       show(m, { icon: 'scan', lock: !m.test, title: m.test ? t.testTitle : t.faceTitle, text: m.test ? t.testText : t.faceText,
         a: m.test ? t.testBtn : t.faceBtn, b: m.test ? t.cancel : t.usePin,
-        onA: function(){ bxA.disabled = true; verify().then(function(ok){ hide(); reply(m, { ok: ok, code: ok ? '' : 'fail' }); })
-          .catch(function(e){ hide(); reply(m, { ok: false, code: code(e) }); }); },
+        onA: function(){ run(false); },
         onB: function(){ hide(); reply(m, { ok: false, code: 'cancel' }); } });
+      if (!m.test) run(true);   // start Face ID straight away (iOS 17.4 or later)
       return;
     }
     if (m.op === 'file') {
@@ -203,7 +228,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
           var blob = new Blob([m.bytes], { type: m.mime || 'application/octet-stream' }), file = null;
           try { file = new File([blob], m.name, { type: blob.type }); } catch (e) {}
           if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file], title: m.name }).then(function(){ hide(); reply(m, { ok: true }); })
+            navigator.share({ files: [file] }).then(function(){ hide(); reply(m, { ok: true }); })   // file only, no extra text
               .catch(function(e){ if (e && e.name === 'AbortError') { hide(); reply(m, { ok: false, code: 'cancel' }); } else bxE.textContent = String(e && e.message || e); });
             return;
           }
@@ -219,7 +244,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   window.addEventListener('message', function(e){
     if (!APP_ORIGIN.test(e.origin)) return;
     var d = e.data || {};
-    if (d.hap === 'getInsets') { appWin = e.source; appOrigin = e.origin; send(insets()); }
+    if (d.hap === 'getInsets') { appWin = e.source; appOrigin = e.origin; fit(); send(insets()); }
     else if (d.hap === 'ready') { reveal(); }
     else if (d.hap === 'bio') { appWin = e.source; appOrigin = e.origin; if (cur && d.op !== 'check' && d.op !== 'forget') reply(cur, { ok: false, code: 'cancel' }); handle(d); }
   });
@@ -227,7 +252,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   var match = location.hash.match(/k=([^&]+)/);
   var key = match ? decodeURIComponent(match[1]) : '';
   if (!key) { document.getElementById('hapMsg').textContent = 'Launch key missing. Open your full link ending with #k=…'; return; }
-  document.getElementById('app').src = GAS_URL + '?embed=1&k=' + encodeURIComponent(key);
+  frame.src = GAS_URL + '?embed=1&k=' + encodeURIComponent(key);
   setTimeout(reveal, MAX_WAIT_MS);
 })();
 </script>
